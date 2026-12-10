@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoría de trayectorias</title>
+  <script>
+    // El tema se fija antes de pintar para que no parpadee. Sin preferencia
+    // guardada, sigue la del sistema.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("audit-theme"); } catch (error) { /* sin almacenamiento */ }
+      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <h1 class="brand">Auditoría de trayectorias</h1>
+  <label class="run-picker">
+    <span>Video y muestra</span>
+    <select id="run-select" class="control" aria-label="Seleccionar video y muestra"></select>
+  </label>
+  <details class="menu" id="evaluation-menu">
+    <summary class="btn primary">Nueva evaluación</summary>
+    <form id="evaluation-form" class="evaluation-panel">
+      <h2>Ejecutar una evaluación</h2>
+      <p class="hint">El video y las muestras se leen desde la carpeta de datos configurada.</p>
+      <label class="field">Video
+        <select id="evaluation-video" class="control" required></select>
+      </label>
+      <label class="field">Muestra MOT
+        <select id="evaluation-sample" class="control" required></select>
+      </label>
+      <label class="field">Algoritmo evaluado <span class="muted">(opcional)</span>
+        <input id="evaluation-algorithm" class="control" type="text" maxlength="120" placeholder="p. ej. tracker_v2">
+      </label>
+      <div class="evaluation-options">
+        <label class="field">Detecciones mínimas por trayectoria
+          <input id="evaluation-min-length" class="control" type="number" min="1" max="500" value="5" required>
+        </label>
+        <label class="field">Semilla aleatoria <span class="muted">(opcional)</span>
+          <input id="evaluation-seed" class="control" type="number" step="1" placeholder="Sin fijar">
+        </label>
+      </div>
+      <label class="field">Desfase MOT respecto al video
+        <input id="evaluation-frame-offset" class="control" type="number" step="1" value="0" required>
+      </label>
+      <label class="inline"><input id="evaluation-estimators" type="checkbox" checked> Ejecutar los cinco estimadores</label>
+      <p class="hint">Se usará la configuración específica del video si existe; si no, la configuración incluida en el paquete.</p>
+      <button id="evaluation-submit" class="btn primary" type="submit">Ejecutar</button>
+      <p id="evaluation-status" class="hint" role="status" aria-live="polite"></p>
+    </form>
+  </details>
+  <div class="progress">
+    <div id="progress-bar" class="progress-bar" role="progressbar" aria-label="Avance de la revisión"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
+    <span id="progress-chip" class="progress-text" aria-live="polite">Sin corrida</span>
+  </div>
+  <div class="spacer"></div>
+
+  <details class="menu" id="export-menu">
+    <summary class="btn">Exportar</summary>
+    <div class="menu-panel menu-right">
+      <button id="export-xlsx" class="menu-item" type="button">
+        <b>Excel (.xlsx)</b>
+        <span>Una fila por trayectoria, con color según el veredicto de los módulos</span>
+      </button>
+      <button id="export-csv" class="menu-item" type="button">
+        <b>CSV</b>
+        <span>Tabla plana de tus etiquetas y las métricas de M2</span>
+      </button>
+      <button id="export-json" class="menu-item" type="button">
+        <b>JSON</b>
+        <span>Lo mismo, con el resumen de acuerdo</span>
+      </button>
+    </div>
+  </details>
+  <button id="theme-toggle" class="btn" type="button" role="switch" aria-checked="false">Tema oscuro</button>
+  <button id="help-toggle" class="btn ghost" type="button" aria-haspopup="dialog">Atajos</button>
+</header>
+
+<main class="layout">
+  <section class="stage" aria-label="Video con trayectorias">
+    <div id="warnings" class="warnings" hidden></div>
+
+    <div id="viewport" class="viewport">
+      <video id="video" preload="metadata" playsinline></video>
+      <canvas id="overlay" aria-label="Trayectorias dibujadas sobre el video"></canvas>
+      <div id="stage-hint" class="stage-hint" role="status">Cargando…</div>
+    </div>
+
+    <div class="transport">
+      <button id="play" class="btn primary" type="button" title="Reproducir o pausar (Espacio)">Reproducir</button>
+      <button id="prev-frame" class="btn" type="button" aria-label="Cuadro anterior" title="Cuadro anterior (←)">◀</button>
+      <button id="next-frame" class="btn" type="button" aria-label="Cuadro siguiente" title="Cuadro siguiente (→)">▶</button>
+      <input id="scrub" class="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Posición en el video">
+      <div class="readout">
+        <span id="frame-readout">cuadro 0</span>
+        <span id="time-readout">0,000 s</span>
+      </div>
+      <label class="inline">Velocidad
+        <select id="speed" class="control">
+          <option value="0.1">0,1×</option>
+          <option value="0.25">0,25×</option>
+          <option value="0.5">0,5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1,5×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+
+      <details class="menu menu-up" id="view-menu">
+        <summary class="btn">Vista</summary>
+        <div class="menu-panel menu-wide">
+          <fieldset>
+            <legend>Capas</legend>
+            <label class="inline"><input id="show-boxes" type="checkbox" checked> Cajas</label>
+            <label class="inline"><input id="show-ids" type="checkbox"> Números de trayectoria</label>
+            <label class="inline"><input id="show-smoothed" type="checkbox"> Trayectoria suavizada</label>
+            <label class="inline"><input id="show-extrapolation" type="checkbox"> Extrapolación balística</label>
+            <label class="inline"><input id="show-monte-carlo" type="checkbox"> Nube Monte Carlo (la seleccionada)</label>
+            <label class="inline"><input id="show-impact" type="checkbox"> Impacto en 3D</label>
+            <label class="inline" id="show-anchored-row" hidden><input id="show-anchored" type="checkbox" checked> Anclada al origen de la voladura</label>
+            <label class="inline" id="show-origin-zone-row" hidden><input id="show-origin-zone" type="checkbox" checked> Zona de lanzamiento (1σ y 2σ)</label>
+            <label class="inline" id="show-truth-row" hidden><input id="show-truth" type="checkbox" checked> Trayectoria real (sintética)</label>
+            <label class="inline"><input id="isolate" type="checkbox"> Aislar la seleccionada</label>
+          </fieldset>
+          <fieldset>
+            <legend>Estela</legend>
+            <label class="inline"><input type="radio" name="tail-mode" value="full" checked> Historia completa</label>
+            <label class="inline"><input type="radio" name="tail-mode" value="window"> Últimos
+              <input id="tail-frames" class="control tiny" type="number" min="1" max="500" value="20" aria-label="Cantidad de cuadros de la estela"> cuadros
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Opacidad</legend>
+            <label class="inline"><span class="sr-only">Opacidad</span>
+              <input id="opacity" class="slider" type="range" min="0" max="1" step="0.05" value="0.85">
+              <output id="opacity-out">0,85</output>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Zoom</legend>
+            <div class="zoom-row">
+              <button id="zoom-out-btn" class="btn" type="button" aria-label="Alejar" title="Alejar (−)">−</button>
+              <output id="zoom-out" class="zoom-level">1,0×</output>
+              <button id="zoom-in-btn" class="btn" type="button" aria-label="Acercar" title="Acercar (+)">+</button>
+              <button id="zoom-reset" class="btn ghost" type="button" title="Restablecer la vista (0)">Restablecer</button>
+            </div>
+            <label class="inline"><input id="follow-selected" type="checkbox" checked> Seguir la seleccionada (L)</label>
+            <p class="hint">Rueda para acercar, arrastra para mover.</p>
+          </fieldset>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <section class="panel list-panel" aria-labelledby="h-tracks">
+      <div class="panel-head">
+        <h2 id="h-tracks">Trayectorias</h2>
+        <span id="track-count" class="muted">0</span>
+      </div>
+
+      <div id="class-chips" class="chips" role="group" aria-label="Mostrar según el veredicto de M2">
+        <label class="chip" data-chip="valid"><input type="checkbox" data-class="valid" checked><span><i class="dot"></i>Buena <b id="count-valid">0</b></span></label>
+        <label class="chip" data-chip="ambiguous"><input type="checkbox" data-class="ambiguous" checked><span><i class="dot"></i>Dudosa <b id="count-ambiguous">0</b></span></label>
+        <label class="chip" data-chip="noise"><input type="checkbox" data-class="noise" checked><span><i class="dot"></i>Mala <b id="count-noise">0</b></span></label>
+        <label class="chip" data-chip="static"><input type="checkbox" data-class="static" checked><span><i class="dot"></i>Estática <b id="count-static">0</b></span></label>
+        <label class="chip" data-chip="unscored"><input type="checkbox" data-class="unscored" checked><span><i class="dot"></i>Sin evaluar <b id="count-unscored">0</b></span></label>
+      </div>
+
+      <input id="search" class="control" type="search" placeholder="Buscar por número" aria-label="Buscar una trayectoria por número">
+
+      <details class="filters">
+        <summary>Más filtros</summary>
+        <label class="field">Tu etiqueta
+          <select id="label-filter" class="control">
+            <option value="all">Todas</option>
+            <option value="unlabeled">Sin etiquetar</option>
+            <option value="correct">Correctas</option>
+            <option value="incorrect">Incorrectas</option>
+            <option value="disagree">Tú y M2 no coinciden</option>
+          </select>
+        </label>
+        <label class="field">Cuadros mínimos
+          <input id="min-frames" class="control tiny" type="number" min="1" max="500" value="1" aria-describedby="min-frames-hint">
+        </label>
+        <p id="min-frames-hint" class="hint">Las trayectorias de 5 o 6 cuadros casi siempre salen Malas: son demasiado cortas para juzgarlas.</p>
+        <label class="inline"><input id="only-active" type="checkbox"> Solo las presentes en este cuadro</label>
+      </details>
+
+      <ul id="track-list" class="track-list" role="listbox" aria-label="Lista de trayectorias" tabindex="0"></ul>
+    </section>
+
+    <section class="panel detail-panel" aria-labelledby="h-detail">
+      <h2 id="h-detail">Detalle</h2>
+      <div id="inspector" class="inspector"><p class="muted">Elige una trayectoria en la lista o en el video.</p></div>
+
+      <div class="verdict-block">
+        <h3>Tu veredicto</h3>
+        <div class="label-bar" role="group" aria-label="Tu veredicto sobre la trayectoria">
+          <button id="mark-correct" class="btn verdict-btn correct" type="button" aria-pressed="false" disabled>Correcta <kbd>C</kbd></button>
+          <button id="mark-incorrect" class="btn verdict-btn incorrect" type="button" aria-pressed="false" disabled>Incorrecta <kbd>X</kbd></button>
+          <button id="mark-unlabeled" class="btn verdict-btn" type="button" aria-pressed="false" disabled>Sin etiquetar <kbd>U</kbd></button>
+        </div>
+        <details class="notes">
+          <summary>Notas y etiquetas</summary>
+          <div id="tag-presets" class="tag-row" role="group" aria-label="Etiquetas frecuentes"></div>
+          <label class="field">Otras etiquetas, separadas por coma
+            <input id="tags" class="control" type="text" disabled>
+          </label>
+          <label class="field">Notas
+            <textarea id="notes" class="control" rows="3" disabled></textarea>
+          </label>
+        </details>
+        <p id="save-status" class="muted status-line" role="status"></p>
+      </div>
+
+      <details class="agreement">
+        <summary>Acuerdo entre tú y M2</summary>
+        <div id="confusion" class="confusion muted"></div>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="help" class="help">
+  <h2>Atajos de teclado</h2>
+  <dl>
+    <dt><kbd>Espacio</kbd></dt><dd>Reproducir o pausar</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Un cuadro atrás o adelante</dd>
+    <dt><kbd>Mayús</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt><dd>Diez cuadros</dd>
+    <dt><kbd>C</kbd> <kbd>X</kbd> <kbd>U</kbd></dt><dd>Correcta, incorrecta, sin etiquetar</dd>
+    <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Trayectoria siguiente o anterior de la lista</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Moverse por la lista (con el foco en ella)</dd>
+    <dt><kbd>F</kbd></dt><dd>Ir al primer cuadro de la trayectoria</dd>
+    <dt><kbd>I</kbd></dt><dd>Aislar la trayectoria elegida</dd>
+    <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Acercar, alejar, restablecer la vista</dd>
+    <dt><kbd>L</kbd></dt><dd>Seguir la trayectoria elegida</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Quitar la selección</dd>
+  </dl>
+  <form method="dialog"><button class="btn" autofocus>Cerrar</button></form>
+</dialog>
+
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

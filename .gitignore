@@ -1,0 +1,46 @@
+# User-provided research data; only its structure is versioned.
+datos/*
+!datos/README.md
+
+# Local web evaluations and environments.
+herramientas/audit_tool/runs/
+herramientas/audit_tool/.venv/
+/resultados/
+
+# Large input videos, except the synthetic example.
+*.[mM][pP]4
+!ejemplos/demo/datos/raw/demo/demo.mp4
+*.[aA][vV][iI]
+*.[mM][oO][vV]
+*.[mM][kK][vV]
+*.[sS][rR][tT]
+*.[lL][rR][fF]
+*.zip
+*.pth
+*.pt
+*.h5
+*.ckpt
+*.pkl
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+build/
+dist/
+*.egg-info/
+.venv
+venv/
+.env
+.pytest_cache/
+.coverage
+.ipynb_checkpoints
+htmlcov/
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

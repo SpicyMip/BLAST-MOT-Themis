@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: >-
+  If you use BLAST-MOT, cite the software version and repository. No DOI or
+  peer-reviewed software paper is associated with this release.
+type: software
+title: "BLAST-MOT: Ballistic & Latent Analysis for Self-evaluating Trackers in Multi-Object Tracking"
+authors:
+  - name: SpicyMip
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/SpicyMip/BLAST-MOT-Themis"
+url: "https://github.com/SpicyMip/BLAST-MOT-Themis"

@@ -1,0 +1,17 @@
+# Registro de cambios
+
+## 0.1.0 — release inicial (2026-12-10)
+
+- Se publica BLAST-MOT como evaluador independiente de algoritmos MOT.
+- Catálogo de videos y muestras seleccionables desde la preparación de corridas, la web
+  y la API Python.
+- La interfaz web permite ejecutar evaluaciones, revisar trayectorias y exportar un
+  libro Excel con resultados, resumen, metadatos, leyenda y diccionario de datos.
+- La demo sintética permite comprobar la instalación y el flujo completo sin datos de
+  investigación.
+- Dependencias fijadas con `uv.lock`; se añaden guías de instalación, CLI, web e
+  integración.
+
+No se cambiaron las métricas, fórmulas, umbrales ni criterios científicos de M1, M2 o
+M3. El esquema del paquete de auditoría es `1.5` para conservar los nuevos metadatos de
+origen y configuración.
