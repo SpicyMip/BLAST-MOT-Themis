@@ -146,7 +146,7 @@ configuración registrada con cada corrida.
 - [Estimadores estadísticos](guias/statistical_confusion_matrix.md)
 - [Relaciones metamórficas](guias/mr_catalog.md)
 - [Scripts auxiliares](scripts/README.md)
-- [CHANGELOG](CHANGELOG.md) · [notas de `v0.1.0`](RELEASE_NOTES_v0.1.0.md)
+- [CHANGELOG](CHANGELOG.md) · [notas de `v0.1.1`](RELEASE_NOTES_v0.1.1.md)
 
 ## Citación y releases
 

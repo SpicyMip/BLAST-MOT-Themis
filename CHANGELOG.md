@@ -1,6 +1,6 @@
 # Registro de cambios
 
-## 0.1.0 — release inicial (2026-12-10)
+## 0.1.1 — primera release (2026-12-10)
 
 - Se publica BLAST-MOT como evaluador independiente de algoritmos MOT.
 - Catálogo de videos y muestras seleccionables desde la preparación de corridas, la web
@@ -11,6 +11,7 @@
   investigación.
 - Dependencias fijadas con `uv.lock`; se añaden guías de instalación, CLI, web e
   integración.
+- El wheel incluye la tabla de calibración NIS necesaria para M2.
 
 No se cambiaron las métricas, fórmulas, umbrales ni criterios científicos de M1, M2 o
 M3. El esquema del paquete de auditoría es `1.5` para conservar los nuevos metadatos de

@@ -1,4 +1,4 @@
-# BLAST-MOT-Themis v0.1.0
+# BLAST-MOT-Themis v0.1.1
 
 Primera release del código del evaluador BLAST-MOT, preparada para inspección e
 integración independiente.
@@ -12,6 +12,7 @@ integración independiente.
 - Demo sintética con video, trayectoria MOT, pseudo ground truth y libro Excel.
 - Guías de instalación, CLI, interfaz web, API e integración con un tracker externo.
 - Pruebas automatizadas y dependencias fijadas en `uv.lock`.
+- El wheel distribuye la tabla de calibración NIS que M2 carga por defecto.
 
 ## Integrar un tracker
 
