@@ -146,12 +146,11 @@ configuración registrada con cada corrida.
 - [Estimadores estadísticos](guias/statistical_confusion_matrix.md)
 - [Relaciones metamórficas](guias/mr_catalog.md)
 - [Scripts auxiliares](scripts/README.md)
-- [CHANGELOG](CHANGELOG.md) · [notas de `v0.1.1`](RELEASE_NOTES_v0.1.1.md)
+- [CHANGELOG](CHANGELOG.md) · [notas de `v0.1.2`](RELEASE_NOTES_v0.1.2.md)
 
 ## Citación y releases
 
 Usa la referencia incluida en [`CITATION.cff`](CITATION.cff), que identifica el
 software y la versión. Este proyecto no tiene DOI ni artículo de software revisado por
-pares. La release se publicará en la sección [GitHub Releases](https://github.com/SpicyMip/BLAST-MOT-Themis/releases)
-del repositorio privado; para clonarla o descargarla, el revisor necesita permiso de
-lectura.
+pares. El repositorio y sus releases son públicos en [GitHub Releases](https://github.com/SpicyMip/BLAST-MOT-Themis/releases);
+no se necesita una invitación para clonarlos ni descargarlos.

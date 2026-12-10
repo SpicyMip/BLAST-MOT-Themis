@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.1.2 — distribución pública (2026-12-10)
+
+- Se aclara que el repositorio y la release están disponibles públicamente.
+- No cambia el comportamiento del evaluador ni sus criterios científicos.
+
 ## 0.1.1 — primera release (2026-12-10)
 
 - Se publica BLAST-MOT como evaluador independiente de algoritmos MOT.
