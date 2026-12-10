@@ -65,7 +65,7 @@ include = ["blast_mot*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-blast_mot = ["config/*.yaml"]
+blast_mot = ["config/*.yaml", "config/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
